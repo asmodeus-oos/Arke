@@ -31,9 +31,12 @@ pub(crate) struct Pinned {
 
 /// What a sync root is called: its folder's own name (#801), so a folder named `工作專案` synced
 /// by Synology Drive isn't shown as "Synology Drive" and OneDrive's "OneDrive - Contoso" stays.
-/// The provider's display name only stands in for a root with no folder name (a drive root).
+/// The provider's display name stands in for a root with no name of its own: no folder name (a
+/// drive root), or a folder named only with digits, which no one names a folder on purpose
+/// (`...\Nutstore\1`, #1228).
 pub(crate) fn root_label(display_name: &str, folder: String) -> String {
-    if folder.is_empty() {
+    let numbered = !folder.is_empty() && folder.bytes().all(|b| b.is_ascii_digit());
+    if folder.is_empty() || numbered {
         display_name.to_owned()
     } else {
         folder
@@ -113,6 +116,16 @@ mod tests {
             root_label("Synology Drive", String::new()),
             "Synology Drive"
         );
+    }
+
+    #[test]
+    fn a_root_whose_folder_only_has_a_number_keeps_the_providers_name() {
+        // Nutstore registers `%USERPROFILE%\Nutstore\1`, which is not a name: the navigation pane
+        // shows "坚果云" there (#1228).
+        assert_eq!(root_label("坚果云", "1".into()), "坚果云");
+        assert_eq!(root_label("OneDrive", "2024".into()), "OneDrive");
+        // A folder with a name of its own keeps it.
+        assert_eq!(root_label("OneDrive", "2024 Q1".into()), "2024 Q1");
     }
 
     #[test]
