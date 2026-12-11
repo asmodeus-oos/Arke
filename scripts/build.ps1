@@ -129,14 +129,27 @@ Open the Visual Studio Installer, Modify the Build Tools, and tick "Desktop deve
 
     # ── The installer (optional) ────────────────────────────────────────────────────────────
     if ($Installer) {
-        $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-        if (-not (Test-Path $iscc)) {
+        # Any of: ISCC on PATH, the normal install, or a portable copy (Inno Setup's own installer
+        # with /portable=1 /currentuser, which needs no administrator rights).
+        $candidates = @(
+            (Get-Command iscc.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue),
+            $env:ISCC,
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:LOCALAPPDATA 'InnoSetup6\ISCC.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
+        ) | Where-Object { $_ -and (Test-Path $_) }
+        $iscc = $candidates | Select-Object -First 1
+        if (-not $iscc) {
             Fail 'Inno Setup 6 is not installed.' @"
-Install Inno Setup 6.7.4 or later: https://jrsoftware.org/isdl.php
+Install Inno Setup 6.7.4 or later, either normally or for this user only (no administrator prompt):
   winget install JRSoftware.InnoSetup
+  or: innosetup-6.7.4.exe /portable=1 /silent /currentuser
+https://jrsoftware.org/isdl.php
 Then run this script again with -Installer.
 "@
         }
+        Write-Host "Inno Setup: $iscc"
         $version = (Select-String -Path (Join-Path $root 'Cargo.toml') -Pattern '^version = "(.+)"' |
             Select-Object -First 1).Matches[0].Groups[1].Value
         $dist = Join-Path $root 'dist'

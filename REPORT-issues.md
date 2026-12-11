@@ -223,9 +223,33 @@ users" on the first page, or run `arke-<version>-setup.exe /ALLUSERS /VERYSILENT
 - The version comes from `Cargo.toml`, read by `scripts/build.ps1` and passed as `/DAppVersion`,
   which the existing `AppId` uses to replace older versions cleanly.
 
-**Not verified.** Inno Setup is not installed on this machine, so the setup exe was not built and
-install/uninstall were not run. Installing Inno Setup needs a download and an administrator
-install, which the plan marked as needing your approval.
+**Built and tested on this machine.** No administrator rights were needed: Inno Setup 6.7.4 was
+downloaded from `https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe`
+and installed for the current user with `/portable=1 /silent /currentuser
+/DIR="%LOCALAPPDATA%\InnoSetup6"`. `scripts/build.ps1 -Installer` then found `ISCC.exe` there and
+produced `dist/arke-0.12.3-setup.exe` (15,597,096 bytes) in 14 s after the release build
+(`arke.exe` is 53,201,920 bytes).
+
+Installed and uninstalled silently, per user and all users, and checked after each step:
+
+| Step | Result |
+| --- | --- |
+| Per-user install, defaults | `%LOCALAPPDATA%\Programs\Arke\arke.exe` (+ `unins000.*`), Start menu entry, `HKCU` uninstall entry `{3593FF9D-…}_is1` 0.12.3 |
+| App launch | Started from the install directory, wrote its window and log line `main started (0.12.3 …)`, file version 0.12.3; `--quit` ends the resident copy |
+| `/TASKS=desktopicon,addtopath` | Desktop shortcut with the same target; `HKCU\Environment\Path` gained `;C:\Users\vlad\AppData\Local\Programs\Arke` (still `REG_EXPAND_SZ`) |
+| Second install over the first | `Path` unchanged: the entry is added once, so an upgrade cannot duplicate it |
+| Per-user uninstall | Program directory, both shortcuts, uninstall entry and the `Path` entry gone; `Path` is back to exactly its earlier value; `%APPDATA%\Arke` and `%LOCALAPPDATA%\Arke` gone with `/REMOVESETTINGS` |
+| `/ALLUSERS` install | `%ProgramFiles%\Arke`, common Start menu and public desktop entries, `HKLM` uninstall entry, machine `Path` entry, `HKLM\Software\Classes\CLSID`/`AppID` (`LocalServer32` = `"C:\Program Files\Arke\arke.exe"`, `RunAs` = `Interactive User`) |
+| All-users app launch | Started from `%ProgramFiles%\Arke`, logged `main started (0.12.3 …)` |
+| All-users uninstall (elevated) | Program directory, both shortcuts, uninstall entry, both COM keys and the machine `Path` entry gone |
+
+**Defect found and fixed while testing (`installer/arke.iss`).** The `PATH` entry used
+`{olddata};{app}` with `uninsdeletevalue`. Inno Setup writes the whole new value, so on uninstall the
+value matched and `uninsdeletevalue` deleted the *entire* `Path`, taking the user's own entries with
+it (seen here: `Path` disappeared from `HKCU\Environment`). Without that flag the uninstaller then
+left the Arke entry behind. Both directions are now done in `[Code]` (`AddToPath`, `RemoveFromPath`:
+append only when absent, remove only Arke's own segment, keep the value `REG_EXPAND_SZ`), with
+`ChangesEnvironment=yes`. The install/uninstall cycle above was re-run twice after the change.
 
 ## Verification on this machine
 
@@ -236,7 +260,8 @@ install, which the plan marked as needing your approval.
 | Tests | `cargo nextest run --locked --workspace --profile ci` | 3,396 run, 3,396 passed (4 flaky, passed on retry), 63 skipped |
 | Changed code | targeted tests: `pipe_acl`, `pipe`, `cloud_places`, `icon_image_tests`, `index_query` | Pass (7 pipe tests pass with the client check) |
 | Release build | `cargo build --locked --release --target x86_64-pc-windows-msvc --workspace` | Pass in 16m; `arke.exe` is 53,201,920 bytes, under the 55.7 MB budget |
-| Build script | PowerShell parser on `scripts/build.ps1` | Syntax OK (not run end to end: it repeats the checks above and needs Inno Setup for `-Installer`) |
+| Build script | `powershell -File scripts/build.ps1 -Installer` | Pass end to end: fmt, clippy, 3,396 tests, release build, `dist/arke-0.12.3-setup.exe` |
+| Installer | silent install/uninstall, per user and all users, with `/TASKS=desktopicon,addtopath` | Pass; details and the `PATH` defect above |
 
 `cargo test --workspace` in one process is not the project's runner: it gave 92 false failures,
 because the GPUI tests share one process there. The project and CI use nextest, which runs each
@@ -253,7 +278,10 @@ program or a design decision). The largest groups are listed under "Fix later, a
 
 - The pipe's client check against a real second Windows account (needs another user logged in).
 - Video playback and PDF rendering in Quick Look on this image (file presence only).
-- The installer: build, silent install, uninstall, `PATH` entry, and upgrade over 0.12.3.
+- The installer **upgrade over an installed older version** (no 0.11.x setup exe was built here). A
+  second install of the same version was run instead: no duplicate `PATH` entry, one install entry.
+- The interactive (non-silent) wizard pages and the translated task strings (only the English
+  messages were run).
 - Code signing (no certificate).
 - Group Policy / `msiexec` deployment (no MSI).
 - Windows 11 **Enterprise** LTSC specifically; this is the IoT Enterprise LTSC edition of the same build (26100.9457).

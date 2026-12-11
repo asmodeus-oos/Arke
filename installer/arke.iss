@@ -86,6 +86,8 @@ WizardImageBackColor=$fbfbfb
 WizardImageBackColorDynamicDark=$272727
 Compression=lzma2/max
 SolidCompression=yes
+; The PATH entry below is an environment change: tell Windows, so new terminals see it.
+ChangesEnvironment=yes
 ; Code signing (optional): configure a tool named `signtool` in the Inno Setup IDE (Tools >
 ; Configure Sign Tools) or on the command line, and pass /Ssigntool=... to ISCC:
 ;   signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f cert.pfx /p <password> $f
@@ -140,11 +142,8 @@ Name: "{autoprograms}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsu
 Name: "{autodesktop}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon
 
 [Registry]
-; PATH, only when the task was ticked: the user's own Path for a per-user install, the machine's
-; for an all-users one. `{olddata};{app}` keeps what was there; uninstalling takes the entry out
-; again (uninsdeletevalue) and leaves the rest of Path alone.
-Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: not IsAdminInstallMode; Flags: preservestringtype uninsdeletevalue
-Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: IsAdminInstallMode; Flags: preservestringtype uninsdeletevalue
+; PATH is added and removed in [Code] instead: `{olddata};{app}` would add the directory again on
+; every upgrade, and `uninsdeletevalue` would delete the whole Path, not just Arke's entry.
 
 ; All users only (#451): "Open folders in Arke" points folders at Arke's COM class from HKCU, but a
 ; program running as administrator doesn't read per-user COM classes, so it got "Class not
@@ -194,6 +193,61 @@ begin
     WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
 end;
 
+{ Adds `AppDir` to a Path value once: a second install or an upgrade finds it there and changes
+  nothing, so the directory never appears twice. The user's own Path is kept as it was. }
+procedure AddToPath(RootKey: Integer; const SubKey, AppDir: String);
+var
+  Value: String;
+begin
+  if not RegQueryStringValue(RootKey, SubKey, 'Path', Value) then
+    Value := '';
+  if Pos(';' + Lowercase(AppDir), ';' + Lowercase(Value) + ';') > 0 then
+    Exit;
+  if Value = '' then
+    Value := AppDir
+  else
+    Value := Value + ';' + AppDir;
+  RegWriteExpandStringValue(RootKey, SubKey, 'Path', Value);
+end;
+
+{ Writes the Path entry when the task was ticked: the user's own Path for a per-user install, the
+  machine's for an all-users one. }
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
+  begin
+    if IsAdminInstallMode then
+      AddToPath(HKEY_LOCAL_MACHINE,
+        'SYSTEM\CurrentControlSet\Control\Session Manager\Environment',
+        ExpandConstant('{app}'))
+    else
+      AddToPath(HKEY_CURRENT_USER, 'Environment', ExpandConstant('{app}'));
+  end;
+end;
+
+{ Removes Arke's own entry from a Path value and leaves the rest of it alone, including a Path the
+  user changed since it was installed. }
+procedure RemoveFromPath(RootKey: Integer; const SubKey, AppDir: String);
+var
+  Value: String;
+begin
+  if not RegQueryStringValue(RootKey, SubKey, 'Path', Value) then
+    Exit;
+  if CompareText(Value, AppDir) = 0 then
+    Value := ''
+  else if CompareText(Copy(Value, 1, Length(AppDir) + 1), AppDir + ';') = 0 then
+    Value := Copy(Value, Length(AppDir) + 2, Length(Value))
+  else
+  begin
+    StringChangeEx(Value, ';' + AppDir + ';', ';', True);
+    StringChangeEx(Value, ';' + AppDir, '', True);
+  end;
+  if Value = '' then
+    RegDeleteValue(RootKey, SubKey, 'Path')
+  else
+    RegWriteExpandStringValue(RootKey, SubKey, 'Path', Value);
+end;
+
 { Ask a running Arke to quit before its exe is replaced. Nothing happens when none is running. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
@@ -235,5 +289,10 @@ begin
         Break;
       Sleep(500);
     end;
+    RemoveFromPath(HKEY_CURRENT_USER, 'Environment', ExpandConstant('{app}'));
+    if IsAdminInstallMode then
+      RemoveFromPath(HKEY_LOCAL_MACHINE,
+        'SYSTEM\CurrentControlSet\Control\Session Manager\Environment',
+        ExpandConstant('{app}'));
   end;
 end;

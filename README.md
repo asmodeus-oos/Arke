@@ -214,7 +214,11 @@ the build needs the Microsoft Store, `winget`, Windows Search or an inbox app.
 - [rustup](https://rustup.rs) with the toolchain `rust-toolchain.toml` pins (1.100.0).
 - Visual Studio 2022 Build Tools with **Desktop development with C++** (MSVC v143 and the Windows 11
   SDK). `scripts\build.ps1` checks for it and says what to install when it is missing.
-- Optional: Inno Setup 6.7.4 or later, only for the installer.
+- Optional: Inno Setup 6.7.4 or later, only for the installer. A per-user copy needs no
+  administrator rights and is found as well:
+  `innosetup-6.7.4.exe /portable=1 /silent /currentuser /DIR="%LOCALAPPDATA%\InnoSetup6"`.
+  `scripts\build.ps1` looks for `ISCC.exe` on `PATH`, in Program Files, and in
+  `%LOCALAPPDATA%\InnoSetup6`, and says how to install it when it finds none.
 
 **Build and check**
 
@@ -235,10 +239,13 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Installer
 This writes `dist\arke-<version>-setup.exe`, with the version read from `Cargo.toml`. The installer
 installs for the current user by default (`%LOCALAPPDATA%\Programs\Arke`, no administrator prompt),
 and offers an all-users install into `%ProgramFiles%\Arke` on its first page. It adds a Start menu
-shortcut, an optional desktop shortcut and an optional `PATH` entry, and it can run silently:
+shortcut, an optional desktop shortcut and an optional `PATH` entry (both off by default), and it
+can run silently:
 
 ```bat
 arke-0.12.3-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+:: with the optional tasks, and for all users:
+arke-0.12.3-setup.exe /ALLUSERS /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="desktopicon,addtopath"
 ```
 
 **Uninstall**
