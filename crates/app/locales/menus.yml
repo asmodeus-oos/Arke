@@ -261,7 +261,7 @@ openwith.remove:
   fr: "Supprimer"
   ko: "제거"
 menu.open_cmd_here:
-  en: "Open Command Prompt here"
+  en: "Open Command Prompt"
   zh-TW: "在此開啟命令提示字元"
   zh-CN: "在此打开命令提示符"
   de: Eingabeaufforderung hier öffnen
@@ -272,7 +272,7 @@ menu.open_cmd_here:
   fr: "Ouvrir l'invite de commandes ici"
   ko: "여기에서 명령 프롬프트 열기"
 menu.open_powershell_here:
-  en: "Open PowerShell here"
+  en: "Open PowerShell"
   zh-TW: "在此開啟 PowerShell"
   zh-CN: "在此打开 PowerShell"
   de: PowerShell hier öffnen
@@ -294,7 +294,7 @@ menu.open_terminal:
   fr: "Ouvrir dans Terminal"
   ko: "터미널에서 열기"
 menu.open_terminal_admin:
-  en: "Open Command Prompt here as administrator"
+  en: "Open Command Prompt as administrator"
   zh-TW: "以系統管理員身分在此開啟命令提示字元"
   zh-CN: "以管理员身份在此打开命令提示符"
   de: Eingabeaufforderung als Administrator hier öffnen
@@ -305,7 +305,7 @@ menu.open_terminal_admin:
   fr: "Ouvrir l'invite de commandes ici en tant qu'administrateur"
   ko: "여기에서 관리자 권한으로 명령 프롬프트 열기"
 menu.open_powershell_admin:
-  en: "Open PowerShell here as administrator"
+  en: "Open PowerShell as administrator"
   zh-TW: "以系統管理員身分在此開啟 PowerShell"
   zh-CN: "以管理员身份在此打开 PowerShell"
   de: PowerShell als Administrator hier öffnen

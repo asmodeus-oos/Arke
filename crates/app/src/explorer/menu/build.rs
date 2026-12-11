@@ -1120,11 +1120,12 @@ fn pref_key(entry: &MenuEntry) -> Option<&'static str> {
             C::OpenInNewTab => Some("new_tab"),
             C::OpenInNewWindow => Some("new_window"),
             C::TogglePin => Some("pin"),
-            C::OpenTerminal
-            | C::OpenCmdHere
-            | C::OpenPowerShellHere
-            | C::OpenCmdHereAdmin
-            | C::OpenPowerShellHereAdmin => Some("terminal"),
+            C::OpenTerminal => Some("terminal"),
+            C::OpenCmdHere => Some("cmd_here"),
+            C::OpenPowerShellHere => Some("ps_here"),
+            C::OpenCmdHereAdmin => Some("cmd_admin"),
+            C::OpenPowerShellHereAdmin => Some("ps_admin"),
+            C::RunAsAdministrator => Some("run_as_admin"),
             C::Compress | C::ExtractToFolder | C::ExtractHere => Some("archive"),
             C::OpenWith(_) | C::OpenWithType(_) | C::ChooseApp => Some("open_with"),
             C::CopyPath => Some("copy_path"),

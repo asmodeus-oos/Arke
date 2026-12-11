@@ -258,9 +258,9 @@ fn the_menu_follows_the_order_set_in_settings(cx: &mut TestAppContext) {
         [
             properties.clone(),
             open.clone(),
-            t!("menu.run_as_administrator").into_owned(),
             t!("menu.open_in_new_tab").into_owned(),
-            "—".to_owned()
+            "—".to_owned(),
+            format!("{} ›", t!("menu.new"))
         ]
     );
     assert_eq!(
