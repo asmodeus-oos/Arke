@@ -775,3 +775,37 @@ fn the_drag_default_dropdown_shows_and_changes_the_setting(cx: &mut TestAppConte
         "Enter closes the list"
     );
 }
+
+/// Settings › Integration: one "Replace File Explorer" switch turns on both ways Arke takes File
+/// Explorer's place — folders other programs open, and Win+E with the File Explorer icon — and
+/// turns both off again.
+#[gpui::test]
+fn replace_explorer_switch_turns_both_ways_at_once(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
+    let (_ws, cx) = setup_workspace(cx, fs, r"C:\o");
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(1400.)));
+    cx.dispatch_action(crate::workspace::OpenSettings);
+    cx.run_until_parked();
+    settings_category(cx, &t!("settings.page_integration"));
+    cx.run_until_parked();
+    let flip = |cx: &mut VisualTestContext| {
+        let at = cx
+            .debug_bounds("replace-explorer")
+            .expect("the Replace File Explorer switch is drawn")
+            .center();
+        cx.simulate_click(at, gpui::Modifiers::none());
+        cx.run_until_parked();
+    };
+    assert!(!settings(cx).open_folders_in_arke, "off by default");
+    flip(cx);
+    let s = settings(cx);
+    assert!(s.open_folders_in_arke && s.win_e_opens_arke, "both on");
+    assert!(s.keep_running, "Arke stays in the background for them");
+    flip(cx);
+    let s = settings(cx);
+    assert!(
+        !s.open_folders_in_arke && !s.win_e_opens_arke,
+        "both off again"
+    );
+}

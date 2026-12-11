@@ -120,6 +120,25 @@ pub(super) fn takeover(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElem
     unless_portable(admin_line(row, on, cx))
 }
 
+/// "Replace File Explorer": one switch for the two below, so Arke opens every folder, Win+E and
+/// the File Explorer icon without picking the two one by one. Windows keeps its desktop and
+/// taskbar; that part of File Explorer can't be replaced.
+pub(super) fn replace_explorer(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let on = p.s.open_folders_in_arke && p.s.win_e_opens_arke;
+    unless_portable(card(
+        Icon::Folder,
+        t!("settings.replace_explorer"),
+        Some(t!("settings.replace_explorer_desc")),
+        switch("replace-explorer", on, move |st| {
+            st.open_folders_in_arke = !on;
+            st.win_e_opens_arke = !on;
+            if !on {
+                st.keep_running = true;
+            }
+        }),
+    ))
+}
+
 /// `row` with the line about programs running as administrator under it, while it applies.
 fn admin_line(row: AnyElement, on: bool, cx: &App) -> AnyElement {
     let status = crate::platform::takeover::admin_programs_status(cx);

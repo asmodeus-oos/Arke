@@ -458,6 +458,19 @@ macro_rules! on_off {
     };
 }
 
+/// "Replace File Explorer": two settings that only mean something together, so its "↺" puts both
+/// back and the bar marks it while either differs.
+const REPLACE_EXPLORER: Holds = Holds::Value(Value {
+    differs: |s, d| {
+        (s.open_folders_in_arke, s.win_e_opens_arke) != (d.open_folders_in_arke, d.win_e_opens_arke)
+    },
+    copy: |to, from| {
+        to.open_folders_in_arke = from.open_folders_in_arke;
+        to.win_e_opens_arke = from.win_e_opens_arke;
+    },
+    words: |s| on_off(s.open_folders_in_arke && s.win_e_opens_arke),
+});
+
 /// "On" or "Off".
 pub(super) fn on_off(on: bool) -> Cow<'static, str> {
     if on {
@@ -1170,6 +1183,15 @@ pub(super) static ROWS: &[Row] = &[
     )
     .when(|_| crate::paths::is_portable()),
     Row::new(
+        (P::Integration, G::WindowsShell, 5),
+        "replace-explorer",
+        "settings.replace_explorer",
+        startup::replace_explorer,
+    )
+    .words(&["default", "file manager", "explorer"])
+    .windows()
+    .holds(REPLACE_EXPLORER),
+    Row::new(
         (P::Integration, G::WindowsShell, 10),
         "takeover",
         "settings.takeover",
@@ -1574,7 +1596,7 @@ mod tests {
         assert_eq!(keys(changed(&s, None)), ["show-hidden"]);
         assert_eq!(
             keys(changed(&s, Some(PageId::Integration))),
-            ["takeover", "win-e", "start-menu"]
+            ["replace-explorer", "takeover", "win-e", "start-menu"]
         );
     }
 

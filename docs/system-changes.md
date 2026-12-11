@@ -28,6 +28,11 @@ place.
 ## Open folders in Arke
 
 The optional "Open folders in Arke" setting makes Arke the folder handler for your Windows account.
+"Replace File Explorer" turns that setting and the Win+E one on together, for one switch that
+makes Arke the default way to open a folder.
+
+File Explorer also draws the desktop, the taskbar and the Start menu. Arke does not replace those;
+they stay part of Windows.
 
 **For your account**, under `HKEY_CURRENT_USER\Software\Classes`: the `open` and `explore` verbs of
 `Folder`, so every folder the shell opens ("Show in folder" of browsers and editors included) starts
