@@ -24,6 +24,8 @@ use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
 use windows::core::{Owned, PCWSTR};
 
+use arke_platform::windows::pipe_acl::{PipeAcl, pipe_client_is_current_user};
+
 use crate::instance::{
     Asked, CLIENT_TIMEOUT, QUITS_LATER, Quit, Reply, Request, SendOutcome, decode, encode,
     same_file,
@@ -80,6 +82,13 @@ fn create_instance(name: &[u16], first: bool) -> Option<Pipe> {
     if first {
         open_mode |= FILE_FLAG_FIRST_PIPE_INSTANCE;
     }
+    // The signed-in user and SYSTEM only, rather than the token's default DACL (#1278). Without a
+    // SID the pipe keeps the default, as before, so a setup that can't read it still starts.
+    let acl = PipeAcl::for_current_user();
+    if acl.is_none() {
+        log::warn!("resident pipe: no security descriptor for this account, using the default");
+    }
+    let attributes = acl.as_ref().map(PipeAcl::attributes);
     // SAFETY: name is a NUL-terminated UTF-16 string valid for the call.
     let handle = unsafe {
         CreateNamedPipeW(
@@ -90,7 +99,7 @@ fn create_instance(name: &[u16], first: bool) -> Option<Pipe> {
             4096,
             MAX_MESSAGE_BYTES as u32,
             0,
-            None,
+            attributes,
         )
     };
     if handle.is_invalid() || handle == INVALID_HANDLE_VALUE {
@@ -171,6 +180,16 @@ pub(crate) fn serve<R: Into<Reply>>(
 }
 
 fn handle_connection<R: Into<Reply>>(pipe: &Pipe, handler: &impl Fn(Request) -> R) {
+    // The pipe carries the integration API: only this account may ask (#1278). The reply says the
+    // request failed, so a caller gets an answer instead of a timeout.
+    if !pipe_client_is_current_user(*pipe.0) {
+        log::warn!("resident pipe: refused a connection from another account");
+        let refused = [u8::from(false)];
+        let mut written = 0u32;
+        // SAFETY: refused is valid for the call; written is a valid out pointer.
+        let _ = unsafe { WriteFile(*pipe.0, Some(&refused), Some(&raw mut written), None) };
+        return;
+    }
     let mut buf = vec![0u8; MAX_MESSAGE_BYTES];
     let mut read = 0u32;
     // SAFETY: buf is valid and writable for the call; read is a valid out pointer.
