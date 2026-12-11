@@ -260,6 +260,28 @@ openwith.remove:
   ru: "Удалить"
   fr: "Supprimer"
   ko: "제거"
+menu.open_cmd_here:
+  en: "Open Command Prompt here"
+  zh-TW: "在此開啟命令提示字元"
+  zh-CN: "在此打开命令提示符"
+  de: Eingabeaufforderung hier öffnen
+  es: Abrir símbodo del sistema aquí
+  pt-BR: Abrir prompt de comando aqui
+  ja: ここでコマンドプロンプトを開く
+  ru: "Открыть командную строку здесь"
+  fr: "Ouvrir l'invite de commandes ici"
+  ko: "여기에서 명령 프롬프트 열기"
+menu.open_powershell_here:
+  en: "Open PowerShell here"
+  zh-TW: "在此開啟 PowerShell"
+  zh-CN: "在此打开 PowerShell"
+  de: PowerShell hier öffnen
+  es: Abrir PowerShell aquí
+  pt-BR: Abrir PowerShell aqui
+  ja: ここで PowerShell を開く
+  ru: "Открыть PowerShell здесь"
+  fr: "Ouvrir PowerShell ici"
+  ko: "여기에서 PowerShell 열기"
 menu.open_terminal:
   en: "Open in Terminal"
   zh-TW: "在終端機開啟"
@@ -271,6 +293,39 @@ menu.open_terminal:
   ru: "Открыть в Терминале"
   fr: "Ouvrir dans Terminal"
   ko: "터미널에서 열기"
+menu.open_terminal_admin:
+  en: "Open Command Prompt here as administrator"
+  zh-TW: "以系統管理員身分在此開啟命令提示字元"
+  zh-CN: "以管理员身份在此打开命令提示符"
+  de: Eingabeaufforderung als Administrator hier öffnen
+  es: Abrir símbodo del sistema como administrador aquí
+  pt-BR: Abrir prompt de comando aqui como administrador
+  ja: ここで管理者としてコマンドプロンプトを開く
+  ru: "Открыть командную строку здесь от имени администратора"
+  fr: "Ouvrir l'invite de commandes ici en tant qu'administrateur"
+  ko: "여기에서 관리자 권한으로 명령 프롬프트 열기"
+menu.open_powershell_admin:
+  en: "Open PowerShell here as administrator"
+  zh-TW: "以系統管理員身分在此開啟 PowerShell"
+  zh-CN: "以管理员身份在此打开 PowerShell"
+  de: PowerShell als Administrator hier öffnen
+  es: Abrir PowerShell como administrador aquí
+  pt-BR: Abrir PowerShell aqui como administrador
+  ja: ここで管理者として PowerShell を開く
+  ru: "Открыть PowerShell здесь от имени администратора"
+  fr: "Ouvrir PowerShell ici en tant qu'administrateur"
+  ko: "여기에서 관리자 권한으로 PowerShell 열기"
+menu.run_as_administrator:
+  en: "Run as administrator"
+  zh-TW: "以系統管理員身分執行"
+  zh-CN: "以管理员身份运行"
+  de: Als Administrator ausführen
+  es: Ejecutar como administrador
+  pt-BR: Executar como administrador
+  ja: 管理者として実行
+  ru: "Запустить от имени администратора"
+  fr: "Exécuter en tant qu'administrateur"
+  ko: "관리자 권한으로 실행"
 menu.reset_column_order:
   en: Reset column order
   zh-TW: 重設欄位順序

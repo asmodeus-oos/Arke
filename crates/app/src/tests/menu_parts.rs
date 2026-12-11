@@ -1102,7 +1102,7 @@ fn a_command_windows_names_keeps_its_row(cx: &mut TestAppContext) {
         default: false,
         icon: None,
     };
-    let key = "Run as administrator";
+    let key = "Run elevated (test)";
     *shell.extra_menu.lock() = vec![item(22, key)];
     shell.extensions.lock().push((
         MenuHandler {
@@ -1152,7 +1152,7 @@ fn a_command_left_out_here_is_not_drawn_ahead(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\p", vec![file("a.zip", 1)]);
     let shell = Arc::new(FakeShell::default());
-    let key = "Run as administrator";
+    let key = "Run elevated (test)";
     let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\p");
     wait_until(cx, &view, "load", loaded(r"C:\p"));
     pin(cx, &[key]);

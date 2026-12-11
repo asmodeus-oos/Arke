@@ -376,6 +376,7 @@ fn context_menu_items_selection_and_keyboard(cx: &mut TestAppContext) {
     );
     // The menu has focus: Esc closes it.
     cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
     assert!(menu_labels(&view, cx).is_none());
 
     // Right-click inside a multi-selection keeps it.

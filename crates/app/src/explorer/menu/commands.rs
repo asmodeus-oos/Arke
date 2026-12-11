@@ -177,6 +177,11 @@ impl Explorer {
                 });
             }
             C::OpenTerminal => self.open_terminal(&targets),
+            C::OpenCmdHere => self.open_cmd_here(&targets),
+            C::OpenPowerShellHere => self.open_powershell_here(&targets),
+            C::RunAsAdministrator => self.run_as_administrator(&targets),
+            C::OpenCmdHereAdmin => self.open_cmd_here_admin(&targets),
+            C::OpenPowerShellHereAdmin => self.open_powershell_here_admin(&targets),
             C::Compress => self.start_compress(&targets, cx),
             C::MoveToNewFolder => self.move_into_new_folder(cx),
             C::CopyToPeer | C::MoveToPeer => self.transfer_to_peer(command == C::MoveToPeer, cx),
@@ -474,6 +479,117 @@ impl Explorer {
         let tx = self.events_tx.clone();
         spawn_thread("terminal", move || {
             if let Err(e) = shell.open_terminal(&dir) {
+                let _ = tx.send(AppEvent::Notice(Err(t!(
+                    "error.terminal_failed",
+                    error = e
+                )
+                .into_owned())));
+            }
+        });
+    }
+
+    /// Opens a Command Prompt in the selected folder.
+    pub(crate) fn open_cmd_here(&self, targets: &[(PathBuf, bool)]) {
+        let dir = match targets.first() {
+            Some((p, true)) => p.clone(),
+            Some((_, false)) => return,
+            None => match self.current_path() {
+                Some(p) => p.to_path_buf(),
+                None => return,
+            },
+        };
+        let shell = Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        spawn_thread("cmd-here", move || {
+            if let Err(e) = shell.open_cmd_here(&dir) {
+                let _ = tx.send(AppEvent::Notice(Err(t!(
+                    "error.terminal_failed",
+                    error = e
+                )
+                .into_owned())));
+            }
+        });
+    }
+
+    /// Opens a PowerShell in the selected folder.
+    pub(crate) fn open_powershell_here(&self, targets: &[(PathBuf, bool)]) {
+        let dir = match targets.first() {
+            Some((p, true)) => p.clone(),
+            Some((_, false)) => return,
+            None => match self.current_path() {
+                Some(p) => p.to_path_buf(),
+                None => return,
+            },
+        };
+        let shell = Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        spawn_thread("ps-here", move || {
+            if let Err(e) = shell.open_powershell_here(&dir) {
+                let _ = tx.send(AppEvent::Notice(Err(t!(
+                    "error.terminal_failed",
+                    error = e
+                )
+                .into_owned())));
+            }
+        });
+    }
+
+    /// Runs the selected item with Windows' "Run as administrator".
+    pub(crate) fn run_as_administrator(&self, targets: &[(PathBuf, bool)]) {
+        let Some((path, _)) = targets.first() else {
+            return;
+        };
+        let path = path.clone();
+        let shell = Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        spawn_thread("run-as-admin", move || {
+            if let Err(e) = shell.run_as_administrator(&path) {
+                let _ = tx.send(AppEvent::Notice(Err(t!(
+                    "error.run_as_admin_failed",
+                    error = e
+                )
+                .into_owned())));
+            }
+        });
+    }
+
+    /// Opens an elevated Command Prompt in the selected folder.
+    pub(crate) fn open_cmd_here_admin(&self, targets: &[(PathBuf, bool)]) {
+        let dir = match targets.first() {
+            Some((p, true)) => p.clone(),
+            Some((_, false)) => return,
+            None => match self.current_path() {
+                Some(p) => p.to_path_buf(),
+                None => return,
+            },
+        };
+        let shell = Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        spawn_thread("cmd-here-admin", move || {
+            if let Err(e) = shell.open_cmd_here_admin(&dir) {
+                let _ = tx.send(AppEvent::Notice(Err(t!(
+                    "error.terminal_failed",
+                    error = e
+                )
+                .into_owned())));
+            }
+        });
+    }
+
+    /// Opens an elevated PowerShell in the selected folder.
+    pub(crate) fn open_powershell_here_admin(&self, targets: &[(PathBuf, bool)]) {
+        let dir = match targets.first() {
+            Some((p, true)) => p.clone(),
+            Some((_, false)) => return,
+            None => match self.current_path() {
+                Some(p) => p.to_path_buf(),
+                None => return,
+            },
+        };
+        let shell = Arc::clone(&self.services.shell);
+        let tx = self.events_tx.clone();
+        spawn_thread("ps-here-admin", move || {
+            if let Err(e) = shell.open_powershell_here_admin(&dir) {
                 let _ = tx.send(AppEvent::Notice(Err(t!(
                     "error.terminal_failed",
                     error = e

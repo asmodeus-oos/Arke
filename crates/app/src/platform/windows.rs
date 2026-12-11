@@ -1808,6 +1808,80 @@ impl Shell for WinShell {
         Ok(())
     }
 
+    fn open_cmd_here(&self, dir: &Path) -> Result<(), ShellError> {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+        std::process::Command::new("cmd.exe")
+            .arg("/k")
+            .arg("cd")
+            .arg("/d")
+            .arg(dir)
+            .current_dir(dir)
+            .creation_flags(CREATE_NEW_CONSOLE)
+            .spawn()?;
+        Ok(())
+    }
+
+    fn open_powershell_here(&self, dir: &Path) -> Result<(), ShellError> {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+        std::process::Command::new("powershell.exe")
+            .arg("-NoExit")
+            .current_dir(dir)
+            .creation_flags(CREATE_NEW_CONSOLE)
+            .spawn()?;
+        Ok(())
+    }
+
+    fn run_as_administrator(&self, path: &Path) -> Result<(), ShellError> {
+        // ShellExecute with the "runas" verb asks Windows to elevate.
+        let file = wide(path.as_os_str());
+        let directory = wide(path.parent().unwrap_or(path).as_os_str());
+        let mut info = SHELLEXECUTEINFOW {
+            cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_NOASYNC,
+            lpVerb: PCWSTR(wide("runas").as_ptr()),
+            lpFile: PCWSTR(file.as_ptr()),
+            lpDirectory: PCWSTR(directory.as_ptr()),
+            nShow: SW_SHOWNORMAL.0,
+            ..Default::default()
+        };
+        // SAFETY: the string pointers in info are valid for the call.
+        unsafe { ShellExecuteExW(&raw mut info) }?;
+        Ok(())
+    }
+
+    fn open_cmd_here_admin(&self, dir: &Path) -> Result<(), ShellError> {
+        let mut info = SHELLEXECUTEINFOW {
+            cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_NOASYNC,
+            lpVerb: PCWSTR(wide("runas").as_ptr()),
+            lpFile: PCWSTR(wide("cmd.exe").as_ptr()),
+            lpDirectory: PCWSTR(wide(dir.as_os_str()).as_ptr()),
+            nShow: SW_SHOWNORMAL.0,
+            ..Default::default()
+        };
+        // SAFETY: the string pointers in info are valid for the call.
+        unsafe { ShellExecuteExW(&raw mut info) }?;
+        Ok(())
+    }
+
+    fn open_powershell_here_admin(&self, dir: &Path) -> Result<(), ShellError> {
+        let mut info = SHELLEXECUTEINFOW {
+            cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_NOASYNC,
+            lpVerb: PCWSTR(wide("runas").as_ptr()),
+            lpFile: PCWSTR(wide("powershell.exe").as_ptr()),
+            lpParameters: PCWSTR(wide("-NoExit").as_ptr()),
+            lpDirectory: PCWSTR(wide(dir.as_os_str()).as_ptr()),
+            nShow: SW_SHOWNORMAL.0,
+            ..Default::default()
+        };
+        // SAFETY: the string pointers in info are valid for the call.
+        unsafe { ShellExecuteExW(&raw mut info) }?;
+        Ok(())
+    }
+
     fn run_in(&self, command_line: &str, dir: &Path) -> Result<(), ShellError> {
         debug_assert!(
             !arke_core::fs::is_ui_thread(),

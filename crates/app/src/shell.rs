@@ -1424,6 +1424,26 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = dir;
         Err(ShellError::Unsupported)
     }
+    fn open_cmd_here(&self, dir: &Path) -> Result<(), ShellError> {
+        let _ = dir;
+        Err(ShellError::Unsupported)
+    }
+    fn open_powershell_here(&self, dir: &Path) -> Result<(), ShellError> {
+        let _ = dir;
+        Err(ShellError::Unsupported)
+    }
+    fn run_as_administrator(&self, path: &Path) -> Result<(), ShellError> {
+        let _ = path;
+        Err(ShellError::Unsupported)
+    }
+    fn open_cmd_here_admin(&self, dir: &Path) -> Result<(), ShellError> {
+        let _ = dir;
+        Err(ShellError::Unsupported)
+    }
+    fn open_powershell_here_admin(&self, dir: &Path) -> Result<(), ShellError> {
+        let _ = dir;
+        Err(ShellError::Unsupported)
+    }
     /// Runs a command line in `dir` (typing `cmd`, `powershell`, `bash`, `wt`, `code .` in the path bar, like Explorer's
     /// address bar). The first word is the program (resolved via PATH and App Paths), the rest are arguments. Background thread.
     fn run_in(&self, command_line: &str, dir: &Path) -> Result<(), ShellError> {

@@ -588,6 +588,26 @@ impl Explorer {
                     None,
                     C::OpenTerminal,
                 ),
+                item(
+                    lab("cmd_here", t!("menu.open_cmd_here")),
+                    None,
+                    C::OpenCmdHere,
+                ),
+                item(
+                    lab("ps_here", t!("menu.open_powershell_here")),
+                    None,
+                    C::OpenPowerShellHere,
+                ),
+                item(
+                    lab("terminal_admin", t!("menu.open_terminal_admin")),
+                    None,
+                    C::OpenCmdHereAdmin,
+                ),
+                item(
+                    lab("terminal_ps_admin", t!("menu.open_powershell_admin")),
+                    None,
+                    C::OpenPowerShellHereAdmin,
+                ),
                 MenuEntry::Separator,
                 item(pin_label(pinned), None, C::TogglePin),
                 // The folder's own, as Alt+Enter with nothing selected; Windows' would open
@@ -617,6 +637,13 @@ impl Explorer {
         // only listed, so nothing can be made in `\\server` itself.
         let new_in = single && *is_dir && arke_core::net::bare_server(path).is_none();
         let mut entries = vec![item(lab("open", t!("menu.open")), Some("Enter"), C::Open)];
+        if single && *is_dir {
+            entries.push(item(
+                lab("run_as_admin", t!("menu.run_as_administrator")),
+                None,
+                C::RunAsAdministrator,
+            ));
+        }
         if single && *is_dir {
             entries.push(item(
                 lab("open_tab", t!("menu.open_in_new_tab")),
@@ -662,6 +689,26 @@ impl Explorer {
                 lab("terminal", t!("menu.open_terminal")),
                 None,
                 C::OpenTerminal,
+            ));
+            entries.push(item(
+                lab("cmd_here", t!("menu.open_cmd_here")),
+                None,
+                C::OpenCmdHere,
+            ));
+            entries.push(item(
+                lab("ps_here", t!("menu.open_powershell_here")),
+                None,
+                C::OpenPowerShellHere,
+            ));
+            entries.push(item(
+                lab("terminal_admin", t!("menu.open_terminal_admin")),
+                None,
+                C::OpenCmdHereAdmin,
+            ));
+            entries.push(item(
+                lab("terminal_ps_admin", t!("menu.open_powershell_admin")),
+                None,
+                C::OpenPowerShellHereAdmin,
             ));
         }
         let name = path
@@ -1073,7 +1120,11 @@ fn pref_key(entry: &MenuEntry) -> Option<&'static str> {
             C::OpenInNewTab => Some("new_tab"),
             C::OpenInNewWindow => Some("new_window"),
             C::TogglePin => Some("pin"),
-            C::OpenTerminal => Some("terminal"),
+            C::OpenTerminal
+            | C::OpenCmdHere
+            | C::OpenPowerShellHere
+            | C::OpenCmdHereAdmin
+            | C::OpenPowerShellHereAdmin => Some("terminal"),
             C::Compress | C::ExtractToFolder | C::ExtractHere => Some("archive"),
             C::OpenWith(_) | C::OpenWithType(_) | C::ChooseApp => Some("open_with"),
             C::CopyPath => Some("copy_path"),
@@ -1122,6 +1173,11 @@ const fn local_only(command: &MenuCommand) -> bool {
     matches!(
         command,
         C::OpenTerminal
+            | C::RunAsAdministrator
+            | C::OpenCmdHere
+            | C::OpenPowerShellHere
+            | C::OpenCmdHereAdmin
+            | C::OpenPowerShellHereAdmin
             | C::Compress
             | C::ExtractToFolder
             | C::ExtractHere

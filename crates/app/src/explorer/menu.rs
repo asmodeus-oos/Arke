@@ -160,6 +160,16 @@ pub(crate) enum MenuCommand {
     Redo,
     /// Open in terminal (the selected folder, or the current one).
     OpenTerminal,
+    /// Run the selected item with Windows' "Run as administrator" (#admin).
+    RunAsAdministrator,
+    /// Open a Command Prompt in the selected folder.
+    OpenCmdHere,
+    /// Open a PowerShell in the selected folder.
+    OpenPowerShellHere,
+    /// Open an elevated Command Prompt in the selected folder.
+    OpenCmdHereAdmin,
+    /// Open an elevated PowerShell in the selected folder.
+    OpenPowerShellHereAdmin,
     /// Compress the selection into one zip.
     Compress,
     /// Move the selection into a new folder.
@@ -293,7 +303,12 @@ const fn glyph_for(command: MenuCommand) -> Option<Icon> {
         C::NewFolder | C::NewFolderIn | C::MoveToNewFolder => Icon::FolderPlus,
         C::Undo => Icon::Undo,
         C::Redo => Icon::Redo,
-        C::OpenTerminal => Icon::Terminal,
+        C::OpenTerminal
+        | C::OpenCmdHere
+        | C::OpenPowerShellHere
+        | C::OpenCmdHereAdmin
+        | C::OpenPowerShellHereAdmin => Icon::Terminal,
+        C::RunAsAdministrator => Icon::UacShieldGold,
         C::Compress => Icon::Zip,
         C::Refresh => Icon::Refresh,
         C::ViewDetails => Icon::ViewList,

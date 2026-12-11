@@ -291,7 +291,13 @@ pub(crate) const MENU_PREFS: &[MenuPref] = &[
         key: "terminal",
         switch_id: Some("menu-pref-terminal"),
         icon: Icon::Terminal,
-        label: &["menu.open_terminal"],
+        label: &[
+            "menu.open_terminal",
+            "menu.open_cmd_here",
+            "menu.open_powershell_here",
+            "menu.open_terminal_admin",
+            "menu.open_powershell_admin",
+        ],
         note: None,
     },
     MenuPref {
