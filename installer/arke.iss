@@ -86,6 +86,13 @@ WizardImageBackColor=$fbfbfb
 WizardImageBackColorDynamicDark=$272727
 Compression=lzma2/max
 SolidCompression=yes
+; Code signing (optional): configure a tool named `signtool` in the Inno Setup IDE (Tools >
+; Configure Sign Tools) or on the command line, and pass /Ssigntool=... to ISCC:
+;   signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f cert.pfx /p <password> $f
+; Then build with /DSign to sign Setup and the uninstaller. Without it, nothing is signed.
+#ifdef Sign
+SignTool=signtool
+#endif
 ; Arke is asked to quit first (PrepareToInstall); whatever is left is closed by Windows.
 CloseApplications=force
 CloseApplicationsFilter=arke.exe
@@ -120,6 +127,8 @@ zhcn.KeepSettings=要保留 Arke 的设置、固定的文件夹和工作区，�
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; Optional, off by default: `arke` from any terminal. Removed again on uninstall.
+Name: "addtopath"; Description: "Add Arke to PATH (run `arke` from a terminal)"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "arke.exe"; Flags: ignoreversion
@@ -131,6 +140,12 @@ Name: "{autoprograms}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsu
 Name: "{autodesktop}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon
 
 [Registry]
+; PATH, only when the task was ticked: the user's own Path for a per-user install, the machine's
+; for an all-users one. `{olddata};{app}` keeps what was there; uninstalling takes the entry out
+; again (uninsdeletevalue) and leaves the rest of Path alone.
+Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: not IsAdminInstallMode; Flags: preservestringtype uninsdeletevalue
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: IsAdminInstallMode; Flags: preservestringtype uninsdeletevalue
+
 ; All users only (#451): "Open folders in Arke" points folders at Arke's COM class from HKCU, but a
 ; program running as administrator doesn't read per-user COM classes, so it got "Class not
 ; registered". The class in HKLM lets it reach Arke; RunAs "Interactive User" makes COM start

@@ -202,6 +202,63 @@ cargo nextest run --workspace  # tests
 [CONTRIBUTING.md](CONTRIBUTING.md) has the conventions and the release process,
 [docs/architecture.md](docs/architecture.md) how the code is laid out.
 
+### Windows 11 LTSC 24H2
+
+Arke builds and runs on Windows 11 Enterprise LTSC 2024 (24H2, build 26100). It was checked on the
+Windows 11 IoT Enterprise LTSC 2024 image, build 26100.9457, which is the same build. Nothing in
+the build needs the Microsoft Store, `winget`, Windows Search or an inbox app.
+
+**Prerequisites**
+
+- Windows 11 24H2 or LTSC 2024, x64.
+- [rustup](https://rustup.rs) with the toolchain `rust-toolchain.toml` pins (1.100.0).
+- Visual Studio 2022 Build Tools with **Desktop development with C++** (MSVC v143 and the Windows 11
+  SDK). `scripts\build.ps1` checks for it and says what to install when it is missing.
+- Optional: Inno Setup 6.7.4 or later, only for the installer.
+
+**Build and check**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+```
+
+It runs `cargo fmt --check`, clippy with `-D warnings`, the tests and a release build for
+`x86_64-pc-windows-msvc`, and stops at the first failure with that step's exit code. The exe is
+`target\x86_64-pc-windows-msvc\release\arke.exe`.
+
+**Installer**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Installer
+```
+
+This writes `dist\arke-<version>-setup.exe`, with the version read from `Cargo.toml`. The installer
+installs for the current user by default (`%LOCALAPPDATA%\Programs\Arke`, no administrator prompt),
+and offers an all-users install into `%ProgramFiles%\Arke` on its first page. It adds a Start menu
+shortcut, an optional desktop shortcut and an optional `PATH` entry, and it can run silently:
+
+```bat
+arke-0.12.3-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+```
+
+**Uninstall**
+
+Settings › About and updates › **Remove Arke from this PC**, or Settings › Apps › Arke, or silently:
+
+```bat
+arke-0.12.3-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /REMOVESETTINGS
+```
+
+Uninstalling runs `arke.exe --uninstall --quiet` first, which undoes the folder handler, the search
+service, saved passwords and the shortcuts ([what Arke changes](docs/system-changes.md)).
+
+**Long paths**
+
+Arke prefixes paths with `\\?\` where Windows needs it (`crates/platform/src/windows/long_path.rs`),
+so folders deeper than 260 characters work with `LongPathsEnabled` off, which is the LTSC default.
+Turning the policy on is not required. Some shell extensions and older programs still fail on such
+paths; that is outside Arke.
+
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
