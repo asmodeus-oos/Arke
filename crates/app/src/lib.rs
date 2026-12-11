@@ -255,6 +255,13 @@ pub fn run() -> std::process::ExitCode {
             std::process::ExitCode::FAILURE
         };
     }
+    if args.replace_explorer {
+        return if platform::takeover::replace_cli() {
+            std::process::ExitCode::SUCCESS
+        } else {
+            std::process::ExitCode::FAILURE
+        };
+    }
     // Before anything in app_main: no log file, residency handoff, tray or window.
     if args.bench == Some(BenchArg::Index) {
         return bench_index::run(args.bench_out.as_deref());

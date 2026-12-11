@@ -1835,6 +1835,21 @@ pub(crate) fn turn_off_takeover(path: &Path) -> bool {
     save(path, &settings).is_ok()
 }
 
+/// Turns "Open folders in Arke" on in the settings file (for `--replace-explorer`, which runs
+/// without the UI). Creates the file from the defaults when it is missing; an unreadable one is
+/// left untouched.
+pub(crate) fn turn_on_takeover(path: &Path) -> bool {
+    let mut settings = match load(path) {
+        Some(settings) => settings,
+        None if !path.exists() => Settings::default(),
+        None => return false,
+    };
+    settings.open_folders_in_arke = true;
+    settings.win_e_opens_arke = true;
+    settings.keep_running = true;
+    save(path, &settings).is_ok()
+}
+
 /// The "Win+E and the File Explorer icon open Arke too" switch, read straight from the settings
 /// file before anything else starts (the folder handler deciding where Home goes). Off when the
 /// file is missing or unreadable; nothing is written.

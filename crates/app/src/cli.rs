@@ -34,6 +34,8 @@ pub(crate) struct Args {
     pub(crate) page: Option<Page>,
     /// Undo the folder handler registration, then exit
     pub(crate) restore_explorer: bool,
+    /// Register Arke as the folder handler, then exit
+    pub(crate) replace_explorer: bool,
     /// A window of its own, not a tab in the window used last (`--new-window`)
     pub(crate) new_window: bool,
     /// Search the whole computer for this text in the window that opens (`--search <text>`)
@@ -72,6 +74,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
         background: false,
         page: None,
         restore_explorer: false,
+        replace_explorer: false,
         new_window: false,
         search: None,
         embedding: false,
@@ -97,6 +100,7 @@ fn parse_args_from(mut it: impl Iterator<Item = std::ffi::OsString>) -> Args {
             // registry.
             Some("--home") => {}
             Some("--restore-explorer") => args.restore_explorer = true,
+            Some("--replace-explorer") => args.replace_explorer = true,
             Some(NEW_WINDOW_ARG) => args.new_window = true,
             // Text to search for; a missing or empty one is ignored.
             Some("--search") => {

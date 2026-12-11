@@ -194,6 +194,11 @@ pub(crate) mod takeover {
         true
     }
 
+    /// `arke --replace-explorer`: nothing to register here.
+    pub(crate) fn replace_cli() -> bool {
+        true
+    }
+
     /// Whether this process may change how the system opens folders: there is nothing to change.
     pub(crate) fn registration_allowed() -> bool {
         false

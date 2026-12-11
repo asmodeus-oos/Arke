@@ -129,6 +129,9 @@ Open the Visual Studio Installer, Modify the Build Tools, and tick "Desktop deve
 
     # ── The installer (optional) ────────────────────────────────────────────────────────────
     if ($Installer) {
+        # Rule: the version must have been bumped before an installer (and thus an update) ships.
+        # `cargo xtask release-version stable` fails while changesets are still pending.
+        Step 'version bumped' { cargo xtask release-version stable }
         # Any of: ISCC on PATH, the normal install, or a portable copy (Inno Setup's own installer
         # with /portable=1 /currentuser, which needs no administrator rights).
         $candidates = @(

@@ -131,6 +131,7 @@ zhcn.KeepSettings=要保留 Arke 的设置、固定的文件夹和工作区，�
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 ; Optional, off by default: `arke` from any terminal. Removed again on uninstall.
 Name: "addtopath"; Description: "Add Arke to PATH (run `arke` from a terminal)"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "replaceexplorer"; Description: "Replace File Explorer with Arke (open folders and Win+E)"; GroupDescription: "Shell integration"; Flags: unchecked
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "arke.exe"; Flags: ignoreversion
@@ -213,6 +214,8 @@ end;
 { Writes the Path entry when the task was ticked: the user's own Path for a per-user install, the
   machine's for an all-users one. }
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
 begin
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
   begin
@@ -222,6 +225,10 @@ begin
         ExpandConstant('{app}'))
     else
       AddToPath(HKEY_CURRENT_USER, 'Environment', ExpandConstant('{app}'));
+  end;
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('replaceexplorer') then
+  begin
+    Exec(ExpandConstant('{app}rke.exe'), '--replace-explorer', '', SW_HIDE, ewWaitUntilTerminated, Code);
   end;
 end;
 

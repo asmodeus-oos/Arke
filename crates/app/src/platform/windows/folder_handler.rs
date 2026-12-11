@@ -329,6 +329,30 @@ pub(crate) fn restore_cli() -> bool {
     )
 }
 
+/// `arke --replace-explorer`: registers Arke as the folder handler and turns the setting on so it
+/// stays that way. Returns whether everything worked.
+pub(crate) fn replace_cli() -> bool {
+    if !allowed_here(|name| std::env::var_os(name).is_some()) {
+        return false;
+    }
+    let (Ok(exe), Some(roaming)) = (std::env::current_exe(), crate::paths::roaming_root()) else {
+        return false;
+    };
+    replace_from(
+        Arc::new(super::registry::UserRegistry),
+        &roaming.join(crate::paths::APP_DIR),
+        exe,
+    )
+}
+
+/// Registers the handler by the backup in the settings folder `dir`, and turns the setting on.
+fn replace_from(registry: Arc<dyn Registry>, dir: &Path, exe: PathBuf) -> bool {
+    let backup = Arc::new(FileBackup(dir.join(folder_handler::BACKUP_FILE)));
+    let handler = Handler::new(registry, backup, exe);
+    handler.sync(true, true);
+    crate::settings::turn_on_takeover(&dir.join("settings.json"))
+}
+
 /// Undoes the registration by the backup in the settings folder `dir`, and turns the setting
 /// there off.
 fn restore_from(registry: Arc<dyn Registry>, dir: &Path, exe: PathBuf) -> bool {
