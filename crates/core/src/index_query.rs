@@ -259,6 +259,11 @@ impl Query {
     }
 
     fn apply_filter(&mut self, token: &str, clock: Clock) -> bool {
+        // `*.*`, `*.` and `*` are every name, as in File Explorer (#1254): they filter nothing and
+        // are not a name to look for.
+        if matches!(token, "*" | "*." | "*.*") {
+            return true;
+        }
         // *.pdf
         if let Some(ext) = token.strip_prefix("*.")
             && !ext.is_empty()
@@ -890,6 +895,21 @@ mod tests {
         );
         assert_eq!(join_conditions(&owned(&["type:image"]), ""), "type:image");
         assert_eq!(join_conditions(&[], "x "), "x ");
+    }
+
+    #[test]
+    fn every_name_is_every_name() {
+        // `*.*` (and its shorter forms) is every name, as in File Explorer: it adds no name to
+        // look for and no extension filter (#1254).
+        for all in ["*.*", "*.", "*"] {
+            let q = Query::parse(all, tw());
+            assert_eq!(q.text, "", "{all}");
+            assert!(q.ext.is_empty(), "{all}");
+            assert!(q.kind.is_none(), "{all}");
+        }
+        // A real pattern still filters.
+        let q = Query::parse("*.pdf", tw());
+        assert_eq!(q.ext, ["pdf"]);
     }
 
     #[test]
